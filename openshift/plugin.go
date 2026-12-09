@@ -24,6 +24,14 @@ const (
 
 var authorizationGroup = "authorization.openshift.io"
 
+// OpenShift-specific API groups. Kinds are matched together with their group
+// because other APIs reuse the same kind names (for example a Shipwright
+// Build has kind Build but group shipwright.io, and must be preserved).
+const (
+	buildGroup = "build.openshift.io"
+	imageGroup = "image.openshift.io"
+)
+
 // OpenShiftTransformPlugin implements transform.Plugin for OpenShift-specific transformations.
 type OpenShiftTransformPlugin struct {
 	Log logrus.FieldLogger
@@ -93,26 +101,38 @@ func (o *OpenShiftTransformPlugin) Run(request transform.PluginRequest) (transfo
 		}, nil
 	}
 
+	group := u.GroupVersionKind().Group
+
 	switch u.GetKind() {
 	case "Build":
-		o.log().Info("found build, adding to whiteout")
-		whiteOut = true
+		if group == buildGroup {
+			o.log().Info("found OpenShift build, adding to whiteout")
+			whiteOut = true
+		}
 	case "ImageStream":
-		namespace := u.GetNamespace()
-		name := u.GetName()
-		o.log().Warnf("ImageStream '%s/%s' detected - images from internal registry are NOT migrated automatically", namespace, name)
-		o.log().Info("To migrate internal registry images, use tools like skopeo. Example: skopeo sync --src docker --dest docker SOURCE_REGISTRY/REPO DEST_REGISTRY/REPO")
-		o.log().Info("For more information, see: https://github.com/migtools/crane/issues/452")
-		whiteOut = true
+		if group == imageGroup {
+			namespace := u.GetNamespace()
+			name := u.GetName()
+			o.log().Warnf("ImageStream '%s/%s' detected - images from internal registry are NOT migrated automatically", namespace, name)
+			o.log().Info("To migrate internal registry images, use tools like skopeo. Example: skopeo sync --src docker --dest docker SOURCE_REGISTRY/REPO DEST_REGISTRY/REPO")
+			o.log().Info("For more information, see: https://github.com/migtools/crane/issues/452")
+			whiteOut = true
+		}
 	case "ImageStreamTag":
-		o.log().Info("found ImageStreamTag sub-resource, adding to whiteout")
-		whiteOut = true
+		if group == imageGroup {
+			o.log().Info("found ImageStreamTag sub-resource, adding to whiteout")
+			whiteOut = true
+		}
 	case "ImageTag":
-		o.log().Info("found ImageTag sub-resource, adding to whiteout")
-		whiteOut = true
+		if group == imageGroup {
+			o.log().Info("found ImageTag sub-resource, adding to whiteout")
+			whiteOut = true
+		}
 	case "BuildConfig":
-		o.log().Info("found build config, processing")
-		patch, err = UpdateBuildConfig(u, inputFields)
+		if group == buildGroup {
+			o.log().Info("found build config, processing")
+			patch, err = UpdateBuildConfig(u, inputFields)
+		}
 	case "DeploymentConfig":
 		o.log().Info("found deployment config, processing")
 		if inputFields.ConvertDeploymentConfigs && isDeploymentConfig(u) {
