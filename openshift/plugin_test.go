@@ -13,11 +13,11 @@ import (
 
 func TestImageStreamDetection(t *testing.T) {
 	tests := []struct {
-		name              string
-		resource          *unstructured.Unstructured
-		expectWhiteOut    bool
-		expectWarning     bool
-		warningContains   string
+		name            string
+		resource        *unstructured.Unstructured
+		expectWhiteOut  bool
+		expectWarning   bool
+		warningContains string
 	}{
 		{
 			name: "ImageStream should be marked as whiteout and warn",
@@ -52,8 +52,8 @@ func TestImageStreamDetection(t *testing.T) {
 					},
 				},
 			},
-			expectWhiteOut:  true,
-			expectWarning:   false,
+			expectWhiteOut: true,
+			expectWarning:  false,
 		},
 		{
 			name: "ImageTag should be marked as whiteout without ImageStream warning",
@@ -67,8 +67,8 @@ func TestImageStreamDetection(t *testing.T) {
 					},
 				},
 			},
-			expectWhiteOut:  true,
-			expectWarning:   false,
+			expectWhiteOut: true,
+			expectWarning:  false,
 		},
 		{
 			name: "Regular Pod should not be marked as whiteout",
@@ -82,8 +82,8 @@ func TestImageStreamDetection(t *testing.T) {
 					},
 				},
 			},
-			expectWhiteOut:  false,
-			expectWarning:   false,
+			expectWhiteOut: false,
+			expectWarning:  false,
 		},
 	}
 
@@ -177,11 +177,11 @@ func TestImageStreamWithEmptyNamespace(t *testing.T) {
 
 func TestConfigMapFiltering(t *testing.T) {
 	tests := []struct {
-		name            string
-		configMapName   string
-		extras          map[string]string
-		expectWhiteOut  bool
-		description     string
+		name           string
+		configMapName  string
+		extras         map[string]string
+		expectWhiteOut bool
+		description    string
 	}{
 		{
 			name:           "openshift-service-ca.crt should be filtered by default",
@@ -259,11 +259,11 @@ func TestConfigMapFiltering(t *testing.T) {
 
 func TestRoleBindingFiltering(t *testing.T) {
 	tests := []struct {
-		name           string
+		name            string
 		roleBindingName string
-		extras         map[string]string
-		expectWhiteOut bool
-		description    string
+		extras          map[string]string
+		expectWhiteOut  bool
+		description     string
 	}{
 		{
 			name:            "system:deployers should be filtered by default",
@@ -681,8 +681,8 @@ func TestStripSecurityContext(t *testing.T) {
 										"name":  "test-container",
 										"image": "test:latest",
 										"securityContext": map[string]interface{}{
-											"runAsUser":             int64(1000560000),
-											"readOnlyRootFilesystem": true,
+											"runAsUser":                int64(1000560000),
+											"readOnlyRootFilesystem":   true,
 											"allowPrivilegeEscalation": false,
 											"capabilities": map[string]interface{}{
 												"drop": []interface{}{"ALL"},
@@ -753,8 +753,8 @@ func TestStripSecurityContext(t *testing.T) {
 										"image": "test:latest",
 										"securityContext": map[string]interface{}{
 											"runAsUser":                int64(1000560000), // SCC-injected
-											"readOnlyRootFilesystem":   true,             // user-configured
-											"allowPrivilegeEscalation": false,            // user-configured
+											"readOnlyRootFilesystem":   true,              // user-configured
+											"allowPrivilegeEscalation": false,             // user-configured
 										},
 									},
 								},
@@ -1174,19 +1174,19 @@ func TestStripSecurityContext(t *testing.T) {
 
 func TestStripPodRuntimeAnnotations(t *testing.T) {
 	tests := []struct {
-		name                string
-		annotations         map[string]interface{}
-		expectPatchCount    int
-		expectStripped      []string
-		expectPreserved     []string
+		name             string
+		annotations      map[string]interface{}
+		expectPatchCount int
+		expectStripped   []string
+		expectPreserved  []string
 	}{
 		{
 			name: "strips OVN annotations",
 			annotations: map[string]interface{}{
-				"k8s.ovn.org/pod-networks":             `{"default":{"ip_addresses":["10.129.2.65/23"]}}`,
-				"k8s.v1.cni.cncf.io/network-status":    `[{"ips":["10.129.2.65"]}]`,
-				"k8s.v1.cni.cncf.io/networks-status":   `[{"ips":["10.129.2.65"]}]`,
-				"app.kubernetes.io/name":                "myapp",
+				"k8s.ovn.org/pod-networks":           `{"default":{"ip_addresses":["10.129.2.65/23"]}}`,
+				"k8s.v1.cni.cncf.io/network-status":  `[{"ips":["10.129.2.65"]}]`,
+				"k8s.v1.cni.cncf.io/networks-status": `[{"ips":["10.129.2.65"]}]`,
+				"app.kubernetes.io/name":             "myapp",
 			},
 			expectPatchCount: 3,
 			expectStripped:   []string{"k8s.ovn.org/pod-networks", "k8s.v1.cni.cncf.io/network-status", "k8s.v1.cni.cncf.io/networks-status"},
@@ -1196,7 +1196,7 @@ func TestStripPodRuntimeAnnotations(t *testing.T) {
 			name: "no OVN annotations present",
 			annotations: map[string]interface{}{
 				"app.kubernetes.io/name": "myapp",
-				"openshift.io/scc":      "restricted-v2",
+				"openshift.io/scc":       "restricted-v2",
 			},
 			expectPatchCount: 0,
 		},
@@ -1279,6 +1279,145 @@ func TestStripPodRuntimeAnnotations(t *testing.T) {
 				if _, exists := resultAnnotations[key]; !exists {
 					t.Errorf("expected annotation %q to be preserved, but it's missing", key)
 				}
+			}
+		})
+	}
+}
+
+func TestKindMatchingByGroup(t *testing.T) {
+	tests := []struct {
+		name           string
+		resource       *unstructured.Unstructured
+		expectWhiteOut bool
+	}{
+		{
+			name: "OpenShift Build should be marked as whiteout",
+			resource: &unstructured.Unstructured{
+				Object: map[string]interface{}{
+					"apiVersion": "build.openshift.io/v1",
+					"kind":       "Build",
+					"metadata": map[string]interface{}{
+						"name":      "my-build",
+						"namespace": "my-namespace",
+					},
+				},
+			},
+			expectWhiteOut: true,
+		},
+		{
+			name: "Shipwright Build must not be marked as whiteout",
+			resource: &unstructured.Unstructured{
+				Object: map[string]interface{}{
+					"apiVersion": "shipwright.io/v1beta1",
+					"kind":       "Build",
+					"metadata": map[string]interface{}{
+						"name":      "webapp-docker",
+						"namespace": "buildconfig-docker-git",
+					},
+					"spec": map[string]interface{}{
+						"strategy": map[string]interface{}{
+							"kind": "ClusterBuildStrategy",
+							"name": "buildah",
+						},
+					},
+				},
+			},
+			expectWhiteOut: false,
+		},
+		{
+			name: "OpenShift ImageStream should be marked as whiteout",
+			resource: &unstructured.Unstructured{
+				Object: map[string]interface{}{
+					"apiVersion": "image.openshift.io/v1",
+					"kind":       "ImageStream",
+					"metadata": map[string]interface{}{
+						"name":      "my-app",
+						"namespace": "my-namespace",
+					},
+				},
+			},
+			expectWhiteOut: true,
+		},
+		{
+			name: "non-OpenShift ImageStream must not be marked as whiteout",
+			resource: &unstructured.Unstructured{
+				Object: map[string]interface{}{
+					"apiVersion": "custom.example.com/v1",
+					"kind":       "ImageStream",
+					"metadata": map[string]interface{}{
+						"name":      "my-app",
+						"namespace": "my-namespace",
+					},
+				},
+			},
+			expectWhiteOut: false,
+		},
+		{
+			name: "OpenShift ImageStreamTag should be marked as whiteout",
+			resource: &unstructured.Unstructured{
+				Object: map[string]interface{}{
+					"apiVersion": "image.openshift.io/v1",
+					"kind":       "ImageStreamTag",
+					"metadata": map[string]interface{}{
+						"name":      "my-app:latest",
+						"namespace": "my-namespace",
+					},
+				},
+			},
+			expectWhiteOut: true,
+		},
+		{
+			name: "non-OpenShift ImageTag must not be marked as whiteout",
+			resource: &unstructured.Unstructured{
+				Object: map[string]interface{}{
+					"apiVersion": "custom.example.com/v1",
+					"kind":       "ImageTag",
+					"metadata": map[string]interface{}{
+						"name":      "sha256:abc123",
+						"namespace": "my-namespace",
+					},
+				},
+			},
+			expectWhiteOut: false,
+		},
+		{
+			name: "non-OpenShift BuildConfig must not be marked as whiteout",
+			resource: &unstructured.Unstructured{
+				Object: map[string]interface{}{
+					"apiVersion": "custom.example.com/v1",
+					"kind":       "BuildConfig",
+					"metadata": map[string]interface{}{
+						"name":      "my-build-config",
+						"namespace": "my-namespace",
+					},
+				},
+			},
+			expectWhiteOut: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var logBuffer bytes.Buffer
+			logger := logrus.New()
+			logger.SetOutput(&logBuffer)
+
+			plugin := &OpenShiftTransformPlugin{
+				Log: logger,
+			}
+
+			request := transform.PluginRequest{
+				Unstructured: *tt.resource,
+				Extras:       map[string]string{},
+			}
+
+			response, err := plugin.Run(request)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			if response.IsWhiteOut != tt.expectWhiteOut {
+				t.Errorf("expected IsWhiteOut=%v, got %v", tt.expectWhiteOut, response.IsWhiteOut)
 			}
 		})
 	}
