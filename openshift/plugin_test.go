@@ -1286,9 +1286,10 @@ func TestStripPodRuntimeAnnotations(t *testing.T) {
 
 func TestKindMatchingByGroup(t *testing.T) {
 	tests := []struct {
-		name           string
-		resource       *unstructured.Unstructured
-		expectWhiteOut bool
+		name              string
+		resource          *unstructured.Unstructured
+		expectWhiteOut    bool
+		expectLogContains string
 	}{
 		{
 			name: "OpenShift Build should be marked as whiteout",
@@ -1322,7 +1323,8 @@ func TestKindMatchingByGroup(t *testing.T) {
 					},
 				},
 			},
-			expectWhiteOut: false,
+			expectWhiteOut:    false,
+			expectLogContains: `found Build in group \"shipwright.io\", not an OpenShift Build; leaving as is`,
 		},
 		{
 			name: "OpenShift ImageStream should be marked as whiteout",
@@ -1350,7 +1352,8 @@ func TestKindMatchingByGroup(t *testing.T) {
 					},
 				},
 			},
-			expectWhiteOut: false,
+			expectWhiteOut:    false,
+			expectLogContains: `found ImageStream in group \"custom.example.com\", not an OpenShift ImageStream; leaving as is`,
 		},
 		{
 			name: "OpenShift ImageStreamTag should be marked as whiteout",
@@ -1378,7 +1381,8 @@ func TestKindMatchingByGroup(t *testing.T) {
 					},
 				},
 			},
-			expectWhiteOut: false,
+			expectWhiteOut:    false,
+			expectLogContains: `found ImageTag in group \"custom.example.com\", not an OpenShift ImageTag; leaving as is`,
 		},
 		{
 			name: "non-OpenShift BuildConfig must not be marked as whiteout",
@@ -1392,7 +1396,8 @@ func TestKindMatchingByGroup(t *testing.T) {
 					},
 				},
 			},
-			expectWhiteOut: false,
+			expectWhiteOut:    false,
+			expectLogContains: `found BuildConfig in group \"custom.example.com\", not an OpenShift BuildConfig; leaving as is`,
 		},
 	}
 
@@ -1418,6 +1423,15 @@ func TestKindMatchingByGroup(t *testing.T) {
 
 			if response.IsWhiteOut != tt.expectWhiteOut {
 				t.Errorf("expected IsWhiteOut=%v, got %v", tt.expectWhiteOut, response.IsWhiteOut)
+			}
+
+			logOutput := logBuffer.String()
+			if tt.expectLogContains != "" {
+				if !contains(logOutput, tt.expectLogContains) {
+					t.Errorf("expected log to contain '%s', got: %s", tt.expectLogContains, logOutput)
+				}
+			} else if contains(logOutput, "leaving as is") {
+				t.Errorf("unexpected near-miss log for %s: %s", tt.resource.GetKind(), logOutput)
 			}
 		})
 	}

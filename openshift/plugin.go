@@ -108,6 +108,8 @@ func (o *OpenShiftTransformPlugin) Run(request transform.PluginRequest) (transfo
 		if group == buildGroup {
 			o.log().Info("found OpenShift build, adding to whiteout")
 			whiteOut = true
+		} else {
+			o.log().Infof("found Build in group %q, not an OpenShift Build; leaving as is", group)
 		}
 	case "ImageStream":
 		if group == imageGroup {
@@ -117,21 +119,29 @@ func (o *OpenShiftTransformPlugin) Run(request transform.PluginRequest) (transfo
 			o.log().Info("To migrate internal registry images, use tools like skopeo. Example: skopeo sync --src docker --dest docker SOURCE_REGISTRY/REPO DEST_REGISTRY/REPO")
 			o.log().Info("For more information, see: https://github.com/migtools/crane/issues/452")
 			whiteOut = true
+		} else {
+			o.log().Infof("found ImageStream in group %q, not an OpenShift ImageStream; leaving as is", group)
 		}
 	case "ImageStreamTag":
 		if group == imageGroup {
 			o.log().Info("found ImageStreamTag sub-resource, adding to whiteout")
 			whiteOut = true
+		} else {
+			o.log().Infof("found ImageStreamTag in group %q, not an OpenShift ImageStreamTag; leaving as is", group)
 		}
 	case "ImageTag":
 		if group == imageGroup {
 			o.log().Info("found ImageTag sub-resource, adding to whiteout")
 			whiteOut = true
+		} else {
+			o.log().Infof("found ImageTag in group %q, not an OpenShift ImageTag; leaving as is", group)
 		}
 	case "BuildConfig":
 		if group == buildGroup {
 			o.log().Info("found build config, processing")
 			patch, err = UpdateBuildConfig(u, inputFields)
+		} else {
+			o.log().Infof("found BuildConfig in group %q, not an OpenShift BuildConfig; leaving as is", group)
 		}
 	case "DeploymentConfig":
 		o.log().Info("found deployment config, processing")
