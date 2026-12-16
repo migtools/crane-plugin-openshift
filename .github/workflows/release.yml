@@ -43,6 +43,11 @@ jobs:
           GOPROXY: "https://proxy.golang.org"
         run: GOOS=darwin GOARCH=arm64 go build -o bin/arm64-darwin-openshiftplugin-${{ github.event.inputs.version }} .
 
+      - name: Build openshift plugin windows amd64
+        env:
+          GOPROXY: "https://proxy.golang.org"
+        run: GOOS=windows GOARCH=amd64 go build -o bin/amd64-windows-openshiftplugin-${{ github.event.inputs.version }}.exe .
+
       - name: release
         uses: ncipollo/release-action@v1
         with:
