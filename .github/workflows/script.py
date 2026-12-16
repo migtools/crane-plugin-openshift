@@ -62,6 +62,11 @@ if os.path.exists('plugins/OpenShift/index.yaml'):
                 'arch': 'arm64',
                 'uri': "https://github.com/%s/releases/download/%s/arm64-darwin-openshiftplugin-%s"%(sys.argv[3], sys.argv[1],sys.argv[1]),
             },
+            {
+                'os': 'windows',
+                'arch': 'amd64',
+                'uri': "https://github.com/%s/releases/download/%s/amd64-windows-openshiftplugin-%s.exe"%(sys.argv[3], sys.argv[1],sys.argv[1]),
+            },
         ],
         'optionalFields': [
             {
@@ -134,6 +139,11 @@ else:
                 'arch': 'arm64',
                 'uri': "https://github.com/%s/releases/download/%s/arm64-darwin-openshiftplugin-%s"%(sys.argv[3], sys.argv[1],sys.argv[1]),
             },
+            {
+                'os': 'windows',
+                'arch': 'amd64',
+                'uri': "https://github.com/%s/releases/download/%s/amd64-windows-openshiftplugin-%s.exe"%(sys.argv[3], sys.argv[1],sys.argv[1]),
+            },
         ],
         'optionalFields': [
             {  
@@ -156,3 +166,4 @@ else:
     
     yaml.dump(index, file)
     file.close()
+    
